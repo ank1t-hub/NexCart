@@ -31,6 +31,13 @@ const productSchema = new mongoose.Schema({
     bestSeller: {
         type:Boolean,
     },
+    stockQuantity: {
+        type:Number,
+        required:true,
+        default:0,
+        min:0,
+        validate: Number.isInteger,
+    },
     date: {
         type:Number,
         required:true,
@@ -38,4 +45,3 @@ const productSchema = new mongoose.Schema({
 })
 
 export const productModel = mongoose.models.Product || mongoose.model('Product',productSchema)
-

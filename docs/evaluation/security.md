@@ -2,51 +2,51 @@
 
 ## Summary
 
-The project contains a functional JWT authentication flow and password hashing, but the overall security model is not production-grade. The most important concerns are secret exposure, weak admin authorization, unrestricted CORS, and limited input validation.
+JWT role checks, selected request validation/rate limits, a CORS allowlist, and bounded image uploads have been added. The security model is still not production-grade; credential handling, deployment configuration, shared rate limiting, and broader route tests remain important concerns.
 
 ## Findings
 
 ### Critical
 
-#### 1. Secrets committed to repository
+#### 1. Secrets and environment management need verification
 
 - Location: `Backend/.env`
-- Issue: Real secrets were found in the environment file, including MongoDB URI, Cloudinary keys, JWT secret, and admin credentials.
-- Recommendation: Rotate secrets immediately and do not keep live secrets in version control.
-
-#### 2. Weak admin authorization model
-
-- Location: `Backend/middleware/AdminAuthMidleware.js`
-- Issue: Admin access is not implemented through a proper role-based system.
-- Recommendation: Issue JWTs with role claims and validate those claims explicitly.
+- Issue: The local environment file must not contain committed or production credentials.
+- Recommendation: Verify Git tracking, rotate any exposed credentials, and use deployment secret storage.
 
 ### High
 
-#### 3. Unrestricted CORS
+#### 3. CORS deployment configuration
 
 - Location: `Backend/Server.js`
-- Issue: `app.use(cors())` is permissive.
-- Recommendation: Restrict allowed origins to trusted values.
+- Issue: CORS now checks the `CORS_ORIGINS` allowlist, but deployed frontend/admin origins must be configured correctly.
+- Recommendation: Configure only the exact trusted origins for each environment.
 
-#### 4. Limited validation and rate limiting
+#### 4. Validation and rate-limit coverage
 
 - Location: API routes and controllers
-- Issue: Validation is minimal and there is no visible rate limiting.
-- Recommendation: Add centralized request validation and rate limiting.
+- Issue: Zod request validation and in-memory rate limits now cover selected authentication, cart, order, and product write routes; coverage is not yet comprehensive.
+- Recommendation: Add tests for all protected request paths and use a shared store for multiple backend instances.
 
-#### 5. File upload validation remains weak
+#### 5. File upload content checks are incomplete
 
-- Location: `Backend/controllers/ProductController.js`
-- Issue: No obvious file type and size restrictions are enforced.
-- Recommendation: Enforce policies for MIME type, size, and upload sanitization.
+- Location: `Backend/middleware/MulterMiddleware.js`
+- Issue: Uploads are limited to 5 MB and JPEG/PNG/WebP MIME-extension matches, but these headers/extensions do not prove file contents.
+- Recommendation: Inspect file signatures and keep Cloudinary-side validation enabled.
 
 ### Medium
 
-#### 6. Authorization design is still simplistic
+#### 6. Authorization requires broader verification
 
 - Location: backend route protection and middleware
-- Issue: The app is structured around middleware but not an explicit RBAC design.
-- Recommendation: Add clear user/admin roles and authorization checks.
+- Issue: Customer/staff/admin claims and role guards have been added, but staff provisioning has no dashboard and endpoint-level integration tests are pending.
+- Recommendation: Add tests for every role/route combination and a staff-management UI if needed.
+
+#### 7. PhonePe deployment prerequisites
+
+- Location: PhonePe checkout environment configuration
+- Issue: Online checkout remains unavailable until merchant OAuth credentials and the authenticated SHA webhook are configured in deployment secrets and the dashboard.
+- Recommendation: Complete sandbox/UAT verification before setting `PHONEPE_ENV=production`.
 
 ## Security Status
 

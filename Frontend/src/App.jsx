@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { Routes,Route } from 'react-router-dom'
-import {About,Cart,Collection,Contact,Home,Login,Orders,PlaceOrder,Product} from "./pages"
+import {About,Cart,Collection,Contact,Home,Login,Orders,PlaceOrder,PaymentReturn,Product} from "./pages"
 import {Navbar,Footer,SearchBar} from './components'
 import {ToastContainer,toast} from 'react-toastify'
 import 'react-toastify/dist/ReactToastify.css'
@@ -25,6 +25,7 @@ function App() {
           <Route path='/login' element={<Login/>}/>
           <Route path='/orders' element={<Orders/>}/>
           <Route path='/place-order' element={<PlaceOrder/>}/>
+          <Route path='/payment-return' element={<PaymentReturn/>}/>
         </Routes>
         {/* <Footer/> */}
       </div>

@@ -41,10 +41,14 @@ The project is a practical portfolio-style example, not a production-ready comme
 - User registration and login
 - Product listing and browsing
 - Product detail view
-- Product search/filtering on the frontend
+- Server-side product search, category/subcategory/price filters, sorting, and pagination in the collection
+- Product availability display and stock-aware cart controls
 - Cart add/update operations
 - Cart total calculation
 - Checkout form and order placement
+- COD order totals and product details are verified and calculated by the backend from current catalog data
+- PhonePe hosted checkout creates orders server-side and confirms payment from authenticated webhooks or PhonePe status checks
+- PhonePe checkout redirect URLs are restricted to HTTPS `phonepe.com` hosts and require merchant plus webhook configuration
 - User order history display
 
 ### Admin Application
@@ -62,6 +66,8 @@ The project is a practical portfolio-style example, not a production-ready comme
 - User authentication and authorization middleware
 - MongoDB models for users, products, and orders
 - Product upload flow with Multer and Cloudinary
+- Product stock management and transactional stock deduction during COD checkout
+- PhonePe payment initiation, OAuth token handling, authenticated webhook processing, and status verification
 - Cart operations for authenticated users
 - Order creation and order status update endpoints
 
@@ -88,6 +94,8 @@ The project is a practical portfolio-style example, not a production-ready comme
 | Backend | Cloudinary | Image storage |
 | Backend | CORS | Cross-origin handling |
 | Backend | dotenv | Environment variables |
+| Backend | Zod | Request validation |
+| Backend | express-rate-limit | Authentication/write rate limits |
 
 ## 5. Architecture
 
@@ -131,12 +139,15 @@ The frontend is responsible for customer experiences, the admin app manages inve
 - `POST /api/user/register`
 - `POST /api/user/login`
 - `POST /api/user/admin`
+- `POST /api/user/staff` (administrator only; provisions a staff account)
 
 ### Products
 
 - `GET /api/product/list`
+- `GET /api/product/search` (search, filters, sorting, and pagination)
 - `POST /api/product/add`
 - `POST /api/product/remove`
+- `POST /api/product/stock` (admin stock adjustment)
 - `POST /api/product/single`
 
 ### Cart
@@ -148,6 +159,9 @@ The frontend is responsible for customer experiences, the admin app manages inve
 ### Orders
 
 - `POST /api/order/place`
+- `POST /api/order/phonepe` (creates a reserved order and returns PhonePe's hosted checkout URL)
+- `GET /api/order/phonepe/:merchantOrderId/status` (authenticated status verification)
+- `POST /api/order/phonepe/webhook` (PhonePe server-to-server callback)
 - `POST /api/order/userorders`
 - `POST /api/order/list`
 - `POST /api/order/status`
@@ -157,6 +171,10 @@ The frontend is responsible for customer experiences, the admin app manages inve
 - Protected admin routes are used for product management and order administration.
 
 No secrets, tokens, API keys, or environment values are documented here.
+
+Set `CORS_ORIGINS` to a comma-separated allowlist containing the exact customer and admin frontend origins for the deployment. Local defaults allow Vite on ports 5173 and 5174.
+
+For PhonePe, configure `PHONEPE_ENV`, `PHONEPE_CLIENT_ID`, `PHONEPE_CLIENT_SECRET`, `PHONEPE_CLIENT_VERSION`, and `PHONEPE_FRONTEND_URL` using credentials from the PhonePe Business dashboard. Configure a PhonePe Standard Checkout webhook at `https://<backend-host>/api/order/phonepe/webhook` with SHA authentication and matching `PHONEPE_WEBHOOK_USERNAME` / `PHONEPE_WEBHOOK_PASSWORD`. `PHONEPE_MERCHANT_ID` is optional for integrations where PhonePe requires the `X-MERCHANT-ID` header. Keep all credentials in deployment secrets, never in source control. Sandbox is the default environment; production requires HTTPS.
 
 ## 9. Database
 
@@ -195,6 +213,7 @@ erDiagram
         string subCategory
         array sizes
         boolean bestSeller
+        number stockQuantity
         number date
     }
 
@@ -217,18 +236,19 @@ This ER model is based on the implemented schema and should be treated as an acc
 ### Implemented Security
 
 - Password hashing using `bcrypt` during registration
-- JWT-based authentication for user and admin access flows
-- Middleware pattern for protected routes
+- JWT role claims for customers, staff, and administrators; staff accounts can only be provisioned by administrators
+- Role-protected API operations, including administrator-only product creation/removal
+- Zod request-body validation and rate limits on authentication and write endpoints
+- CORS allowlist configured through `CORS_ORIGINS`
+- Product upload limits, image MIME/extension checks, and generated temporary filenames
 - `dotenv`-based environment file usage
 
 ### Identified Improvements
 
 - Secrets should not be committed to version control
-- Admin authorization should use an explicit role-based model
-- CORS should be restricted to trusted origins
-- Input validation should be centralized and hardened
-- File upload validation should be strengthened
-- Rate limiting should be added
+- Configure production frontend/admin domains in `CORS_ORIGINS`
+- Use a shared rate-limit store when deploying multiple backend instances
+- Add API/database integration tests and stronger file-content inspection
 
 ## 11. Performance Evaluation
 
@@ -238,8 +258,8 @@ No formal performance benchmark has been performed yet.
 
 ### Potential Bottlenecks
 
-- Product listing is not paginated
-- Product filtering is handled client-side
+- Home-page and admin product lists still load the full catalog
+- The customer collection uses the backend search endpoint; home/admin product lists still load the full catalog
 - Large catalogs may increase render and filtering overhead
 - Image uploads are not optimized before upload
 - Database queries are simple but not indexed for scale
@@ -248,7 +268,7 @@ No formal performance benchmark has been performed yet.
 
 ### Existing Tests
 
-No automated tests were found in the repository at the time of evaluation.
+Backend unit tests cover order-line validation, catalog-derived prices, stock availability, catalog query validation, request schemas, and role authorization. Run them with `npm test` from the `Backend` directory.
 
 ### Manual Testing Performed
 
@@ -256,22 +276,23 @@ Manual workflows were reviewed through code inspection and architecture analysis
 
 ### Testing Gaps
 
-- No unit tests
 - No API tests
 - No integration tests
 - No authentication tests
 - No product tests
-- No cart/order automation
+- No database-backed cart/order automation
 
 ## 13. Known Limitations
 
 - Security implementation is limited and should be hardened
-- Admin authorization is not modeled as a robust role-based system
-- No automated testing exists
+- Role-based access is in place; broader production hardening is still needed
+- Automated testing is limited to focused backend unit tests
 - No stable deployment configuration is present in the repository
-- Payment integrations are not fully implemented
-- Product search/filtering is not backend-managed
-- No pagination exists for catalog management
+- Razorpay is not integrated; PhonePe checkout availability depends on configured merchant credentials and enabled payment modes
+- Home-page and admin product lists still use the full, unpaginated catalog endpoint
+- Stock is tracked per product rather than per size; cancellation restocking and low-stock alerts are not implemented
+- Transactional order placement requires MongoDB replica-set support
+- PhonePe checkout holds stock until a completion/failure/expiry callback is verified; configure the webhook before testing
 - No formal performance benchmark has been performed
 
 ## 14. Deployment
@@ -325,9 +346,9 @@ This project demonstrates the following concepts:
 
 The following improvements are relevant future work, but they are not implemented in the current state of the project:
 
-- Stronger role-based authorization
-- Inventory tracking and low-stock alerts
-- Server-side filtering, searching, and pagination
+- Staff-management interface and further route authorization tests
+- Per-size inventory tracking, cancellation restocking, and low-stock alerts
+- Paginated product management and low-stock alerts
 - Better API validation and centralized error handling
 - Automated testing and CI/CD
 - Production deployment hardening and environment management
@@ -350,7 +371,7 @@ These placeholders are included as future capture points and do not represent ac
 
 ---
 
-This README documents the project as it exists in the repository today without modifying functionality or claiming future features as already implemented.
+This README describes the implemented features separately from remaining work and should be updated as further changes are completed.
 
 
 

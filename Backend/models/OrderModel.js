@@ -6,7 +6,33 @@ const orderSchema = new mongoose.Schema({
         required:true
     },
     items:{
-        type:Array,
+        type:[{
+            productId:{
+                type:String,
+                required:true
+            },
+            name:{
+                type:String,
+                required:true
+            },
+            price:{
+                type:Number,
+                required:true
+            },
+            image:{
+                type:Array,
+                required:true
+            },
+            size:{
+                type:String,
+                required:true
+            },
+            quantity:{
+                type:Number,
+                required:true,
+                min:1
+            }
+        }],
         required:true
     },
     amount:{
@@ -29,6 +55,22 @@ const orderSchema = new mongoose.Schema({
     payment:{
         type:Boolean,
         required:true,
+        default:false
+    },
+    paymentStatus:{
+        type:String,
+        enum:['pending','paid','failed','expired','cancelled'],
+        default:'pending',
+        required:true
+    },
+    merchantOrderId:{
+        type:String,
+        unique:true,
+        sparse:true,
+        maxlength:63
+    },
+    stockRestored:{
+        type:Boolean,
         default:false
     },
     date:{

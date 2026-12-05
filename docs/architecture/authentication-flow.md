@@ -20,15 +20,17 @@ sequenceDiagram
 
 ## Admin Authentication
 
-The admin flow also uses a token header, but the actual authorization check is based on a weak comparison pattern rather than an explicit role model.
+Customer, staff, and admin tokens include role claims. Staff and admin accounts can sign in through the admin login endpoint; an admin-only endpoint provisions staff accounts. Existing configured admin tokens using the legacy format remain temporarily accepted.
 
 ## Current Observations
 
 - User auth is implemented with JWT and bcrypt
-- Admin auth is present but not robust
+- Role middleware distinguishes customer-only, staff/admin, and admin-only operations
+- Tokens expire after seven days
+- Login and registration requests are rate limited
 - Token is stored in local storage in the client applications
 - Protected routes are enforced by middleware
 
 ## Important Limitation
 
-This authentication flow should not be treated as production-grade authorization. The current implementation is functional for a tutorial/project-style app, but it is not a strong real-world authorization model.
+This authentication flow should not be treated as production-grade authorization. Tokens remain in local storage, staff management lacks a dashboard, and route-level integration tests are still needed.

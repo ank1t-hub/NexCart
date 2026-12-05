@@ -16,6 +16,7 @@ const Add = ({token}) => {
   const [name,setName] = useState("")
   const [description,setDescription] = useState("")
   const [price,setPrice] = useState("")
+  const [stockQuantity,setStockQuantity] = useState("0")
   const [category,setCategory] = useState("Men")
   const [subCategory,setSubCategory] = useState("Topwear")
   const [sizes,setSizes] = useState([])
@@ -28,6 +29,7 @@ const Add = ({token}) => {
       formData.append("name",name)
       formData.append("description",description)
       formData.append("price",price)
+      formData.append("stockQuantity",stockQuantity)
       formData.append("category",category)
       formData.append("subCategory",subCategory)
       formData.append("sizes",JSON.stringify(sizes))
@@ -45,6 +47,7 @@ const Add = ({token}) => {
         setName("")
         setDescription("")
         setPrice("")
+        setStockQuantity("0")
         setCategory("Men")
         setSubCategory("Topwear")
         setSizes([])
@@ -116,6 +119,10 @@ const Add = ({token}) => {
           <p className='mb-2'>Product Price</p>
           <input onChange={(e) => setPrice(e.target.value)} value={price} className='w-full px-3 py-2 sm:w-30' type="Number" placeholder='25'/>
         </div>
+        <div>
+          <p className='mb-2'>Stock Quantity</p>
+          <input onChange={(e) => setStockQuantity(e.target.value)} value={stockQuantity} className='w-full px-3 py-2 sm:w-30' type="number" min="0" step="1" required />
+        </div>
       </div>
 
       <div>
@@ -140,7 +147,7 @@ const Add = ({token}) => {
       </div>
 
       <div className='flex gap-2 mt-2'>
-        <input onChange={(e) => setBestseller(prev => !prev)} checked={bestSeller} type="checkbox" id='bestSeller'/>
+        <input onChange={() => setBestseller(prev => !prev)} checked={bestSeller} type="checkbox" id='bestSeller'/>
         <label className='cursor-pointer' htmlFor="bestSeller">Add to Bestseller</label>
       </div>
 

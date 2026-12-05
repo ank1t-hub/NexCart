@@ -83,13 +83,17 @@ const Orders = ({token}) => {
                 <p>Date : {new Date(order.date).toLocaleDateString()}</p>
               </div>
               <p className='text-sm sm:text-[15px]'>{currency}{order.amount}</p>
-              <select onChange={(event) => statusHandler(event,order._id)} value={order.status} className='p-2 font-semibold' >
-                <option value="Order Placed">Order Placed</option>
-                <option value="Packing">Packing</option>
-                <option value="Shiped">Shiped</option>
-                <option value="Out for delivery">Out for delivery</option>
-                <option value="Delivered">Delivered</option>
-              </select>
+              {order.paymentMethod === 'PhonePe' && !order.payment ? (
+                <p className='p-2 font-semibold'>{order.status}</p>
+              ) : (
+                <select onChange={(event) => statusHandler(event,order._id)} value={order.status} className='p-2 font-semibold' >
+                  <option value="Order Placed">Order Placed</option>
+                  <option value="Packing">Packing</option>
+                  <option value="Shiped">Shiped</option>
+                  <option value="Out for delivery">Out for delivery</option>
+                  <option value="Delivered">Delivered</option>
+                </select>
+              )}
             </div>
           ))
         }

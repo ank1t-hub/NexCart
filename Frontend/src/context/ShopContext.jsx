@@ -1,4 +1,4 @@
-import { createContext, useEffect, useState } from "react"
+import { createContext, useCallback, useEffect, useState } from "react"
 // import { products } from "../assets/frontend_assets/assets"
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
@@ -9,7 +9,7 @@ export const ShopContext = createContext()
 
 const ShopContextProvider = (props) => {
     
-    const currency = '$';
+    const currency = '₹';
     const delivery_fee = 10;
     const backendUrl = import.meta.env.VITE_BACKEND_URL
     const [search,setSearch] = useState('')
@@ -23,6 +23,16 @@ const ShopContextProvider = (props) => {
 
         if(!size) {
             toast.error('Select Product Size')
+            return
+        }
+
+        const product = products.find((item) => item._id === itemId)
+        const currentQuantity = Object.values(cartItems[itemId] || {}).reduce(
+            (total, quantity) => total + quantity,
+            0
+        )
+        if (!product || currentQuantity >= (product.stockQuantity ?? 0)) {
+            toast.error('This product is out of stock')
             return
         }
 
@@ -124,7 +134,7 @@ const ShopContextProvider = (props) => {
         return totalAmount;
     } 
 
-    const getProductData = async () => {
+    const getProductData = useCallback(async () => {
         try {
             const response = await axios.get(backendUrl + '/api/product/list')
             // console.log(response.data);
@@ -138,9 +148,9 @@ const ShopContextProvider = (props) => {
             console.log(error);
             toast.error(error.message)
         }
-    }
+    },[backendUrl])
 
-    const getUserCart = async (token) => {
+    const getUserCart = useCallback(async (token) => {
         try {
             const response = await axios.post(backendUrl+'/api/cart/get',{},{headers:{token}})
             if (response.data.success) {
@@ -150,18 +160,18 @@ const ShopContextProvider = (props) => {
             console.log(error);
             toast.error(error.message)
         }
-    }
+    },[backendUrl])
 
     useEffect(() => {
         getProductData()
-    },[])//useeffect for calling getProductData
+    },[getProductData])
 
     useEffect(() =>{  // when we navigates from login page to home after submiting from that place we can move back to login page because the token stored in previes created useeffect in Login.jsx to solve this we have this useeffect
         if (!token  && localStorage.getItem('token')) {
             setToken(localStorage.getItem('token'))
             getUserCart(localStorage.getItem('token'))
         }
-    },[])
+    },[token,getUserCart])
 
 
 
@@ -179,6 +189,8 @@ const ShopContextProvider = (props) => {
         getCartCount:getCartCount,
         updateQuantity:updateQuantity,
         getCartAmount:getCartAmount,
+        refreshCart:getUserCart,
+        refreshProducts:getProductData,
         navigate:navigate,
         backendUrl:backendUrl,
         token:token,
@@ -193,9 +205,5 @@ const ShopContextProvider = (props) => {
 
 
 export default ShopContextProvider
-
-
-
-
 
 

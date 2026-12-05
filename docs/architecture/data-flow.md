@@ -29,11 +29,11 @@ flowchart TD
 
 ## Order Data Flow
 
-- Delivery details and cart items are assembled in the frontend
-- Order is placed through the backend order route
-- Order data is submitted to the order model
+- Delivery details and product IDs, sizes, and quantities are sent by the frontend
+- The backend validates current catalog data and calculates order totals
+- COD stock deduction, order creation, and cart clearing run in a MongoDB transaction
 - Admin can view and update order states
 
 ## Observations
 
-This is a straightforward and clear flow for a small commerce app. It is functional, but it is not yet designed for high-volume catalog data or resilient inventory management.
+The customer collection now uses server-side search, filtering, sorting, and pagination. Home and admin catalog views still fetch the full list, and inventory is tracked by product rather than size.

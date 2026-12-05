@@ -4,13 +4,13 @@
 
 NexCart is a functional three-part full-stack e-commerce application that includes a customer-facing storefront, an admin dashboard, and a backend API. The application demonstrates practical REST APIs, database persistence with MongoDB, Cloudinary media uploads, and a JWT-based auth model. The design is coherent and readable, and the code structure is understandable for a portfolio or learning project.
 
-However, the project still shows several tutorial-like characteristics and some important engineering limitations. The code is not production-hardened, security is not at a strong level, and automated testing is not in place. This project is best understood as a working full-stack learning project with clear commercial app patterns, not as an enterprise-grade production platform.
+However, the project still shows tutorial-like characteristics and important engineering limitations. Security is not production-hardened, and automated testing currently covers only a small set of backend units. This project is best understood as a working full-stack learning project with documented custom enhancements, not as an enterprise-grade production platform.
 
 ## Overall Score
 
 Overall score: 4.7/10
 
-This score is based on the implemented state of the project as reviewed in the repository and documentation files.
+This score is the initial baseline from before the checkout, inventory, and catalog-search changes in the current worktree.
 
 ## Architecture Evaluation
 
@@ -26,9 +26,9 @@ This score is based on the implemented state of the project as reviewed in the r
 
 - Auth model is not robust enough for real authorization
 - Security and environment handling need improvement
-- No automated tests or CI baseline
+- Unit tests cover only selected backend helpers; no CI test workflow is configured
 - No advanced API validation or endpoint constraints
-- No pagination or scalable retrieval strategy
+- Home-page and admin product lists are not paginated
 - Lack of production deployment hardening
 
 ### Maintainability
@@ -104,7 +104,7 @@ JWT is used for user authentication, and password hashing is implemented with bc
 
 ### Authorization
 
-Admin authorization is implemented as a basic token check and string comparison rather than a role-based model. This is a meaningful weakness.
+Customer, staff, and admin role claims are now checked by route middleware. Staff account creation is restricted to administrators; broader integration tests and a staff-management UI are still pending.
 
 ## Database Evaluation
 
@@ -118,7 +118,7 @@ The relationships are basic and practical for a small ecommerce app, but not hig
 
 ### Data consistency
 
-The app stores product metadata and order records in a way that works for a demo system. However, it does not include inventory management, stock tracking, or transactional safeguards for order updates.
+The app now tracks stock at the product level and deducts stock with COD order creation in a MongoDB transaction. Inventory is not tracked by size, and cancellation/restock workflows are not implemented.
 
 ### Query patterns
 
@@ -129,19 +129,18 @@ Queries are simple and direct. They are adequate for a small project but not opt
 | Severity | Issue | Location | Recommendation |
 |---|---|---|---|
 | Critical | Secrets are committed in project files | `Backend/.env` | Remove secrets, rotate credentials, use secure deployment secrets |
-| Critical | Admin auth is not robust | `Backend/middleware/AdminAuthMidleware.js` | Use explicit role-based token claims |
-| High | CORS is unrestricted | `Backend/Server.js` | Restrict to trusted origins |
-| High | Weak validation and no rate limiting | API routes and controllers | Add validation middleware and rate limiting |
-| High | File upload validation is minimal | `Backend/controllers/ProductController.js` | Validate file types and size |
-| Medium | No strong production authorization model | routes and middleware | Add full RBAC design |
+| Improved in current worktree | Role claims and staff/admin route authorization added | `Backend/middleware/RoleAuth.js` | Add staff administration UI and continue authorization testing |
+| Improved in current worktree | CORS allowlist configured using `CORS_ORIGINS` | `Backend/Server.js` | Configure production domains and review deployment proxy behavior |
+| Improved in current worktree | Zod validation and rate limits added to sensitive endpoints | API routes and schemas | Extend coverage and use a shared rate-limit store in multi-instance deployment |
+| Improved in current worktree | Upload size and image extension/MIME checks added | `Backend/middleware/MulterMiddleware.js` | Add content-signature inspection |
 | Medium | No centralized error-handling layer | controller files | Add standard error middleware |
 
 ## Performance Evaluation
 
 | Area | Finding | Severity | Recommendation |
 |---|---|---|---|
-| Product list | Entire product catalog loaded without pagination | Medium | Add pagination and server-side filtering |
-| Collection page | Filtering happens client-side | Medium | Move filtering to backend when dataset grows |
+| Home/admin product lists | Entire product catalog loaded without pagination | Medium | Add pagination if those views outgrow the current catalog |
+| Collection page | Search, filtering, sorting, and pagination run on the backend | Improved | Continue query tuning if catalog size grows |
 | Images | Uploaded directly without optimization | Medium | Resize/compress uploaded media |
 | State | Context holds multiple responsibilities | Low | Split state concerns if project scales |
 | DB | Simple queries but no indexes or optimization strategy | Medium | Add indexing and query tuning |
@@ -150,7 +149,7 @@ Most performance findings are inferred from implementation patterns rather than 
 
 ## Testing Evaluation
 
-The project currently has no automated testing. This is a major gap. No unit tests, API tests, or integration tests were found in the repository.
+Backend unit tests now cover order-line validation, catalog-derived prices, stock availability, catalog query validation, request schemas, and role authorization. API and database integration tests are still missing.
 
 ## Code Quality
 
@@ -168,26 +167,27 @@ The project has a clear intended deployment model, but it is not yet hardened fo
 
 ## Known Limitations
 
-- No automated testing
+- Automated testing is limited to focused backend unit tests
 - No production security hardening
-- No role-based authorization model
-- No inventory management
-- No payment completion flow beyond placeholder logic
-- No pagination or scalable catalog strategy
+- Role-based access is in place; broader production hardening is still needed
+- No per-size inventory, cancellation restocking, or low-stock alerts
+- COD stock/order transaction requires MongoDB replica-set support
+- PhonePe hosted checkout, authenticated webhook handling, server-side payment status verification, and stock restoration on failed/cancelled/expired payments are implemented. Merchant credentials, configured webhooks, and sandbox/UAT verification remain deployment prerequisites; Razorpay is not integrated.
+- Home-page and admin product lists are not paginated
 - No benchmarks or measured performance results
+- In-memory rate limiting is per process and is not shared across multiple backend instances
 
 ## Recommended Future Improvements
 
 ### 1. High priority
 
-- Replace weak admin auth with real role claims
 - Secure environment variables and remove secrets from version control
-- Add validation and rate limiting
+- Add staff management UI and API/database integration tests
 
 ### 2. Medium priority
 
-- Add backend pagination and search
-- Add inventory management
+- Add pagination to home-page and admin product lists
+- Add per-size inventory, cancellation restocking, and low-stock alerts
 - Add stronger admin analytics and order tracking
 - Add automated tests
 

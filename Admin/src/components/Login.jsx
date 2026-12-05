@@ -15,10 +15,9 @@ const Login = ({setToken}) => {
     const onSubmitHandler = async (e) => {
         try {
             e.preventDefault()
-            const response = await axios.post(backendUrl+'/api/user/admin',{email,password}) //here i am making api request to my backend
-            // console.log(response);
+            const response = await axios.post(backendUrl+'/api/user/admin',{email,password})
             if(response.data.success){
-                setToken(response.data.token)//this setToken function is imported from app.js in form of props
+                setToken(response.data.token,response.data.role)
             }
             else{
               toast.error(response.data.message)

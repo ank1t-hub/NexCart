@@ -9,9 +9,9 @@ This project is functionally workable, but no formal performance benchmark was p
 ### Product catalog scaling
 
 - Area: `Frontend/src/context/ShopContext.jsx`, `Frontend/src/pages/Collection.jsx`
-- Finding: Product data is loaded into the client and filtered in the frontend.
+- Finding: The customer collection uses the paginated backend search endpoint. Home-page and admin views still use the full catalog endpoint.
 - Severity: Medium
-- Recommendation: Add backend pagination and backend filtering when dataset size increases.
+- Recommendation: Add pagination to home-page/admin catalog views if the dataset grows.
 
 ### Unoptimized media handling
 

@@ -1,10 +1,11 @@
 import {v2 as cloudinary} from "cloudinary"
 import {productModel} from "../models/ProductModel.js"
+import {buildCatalogQuery,CatalogQueryError} from "../services/catalogSearch.js"
 
 //function for add product
 const addProduct = async (req,res) => {  //to add a product we use a middleware by using multer 
     try {
-        const {name ,description, price, category, subCategory, sizes, bestSeller} = req.body
+        const {name ,description, price, category, subCategory, sizes, bestSeller, stockQuantity} = req.body
         // const image1 = req.files.image1 || req.files.image1[0]
         // const image2 = req.files.image2 || req.files.image2[0]
         // const image3 = req.files.image3 || req.files.image3[0]
@@ -19,6 +20,14 @@ const addProduct = async (req,res) => {  //to add a product we use a middleware 
         
         const images  = [image1,image2,image3,image4].filter((item) => item !== undefined )//now before uploading these local storage files to database upload these on cloudinary for storage related issue of database
         console.log(images); 
+
+        const parsedStockQuantity = Number(stockQuantity)
+        if (
+            !Number.isSafeInteger(parsedStockQuantity) ||
+            parsedStockQuantity < 0
+        ) {
+            return res.status(400).json({success:false,message:'Stock quantity must be a non-negative whole number'})
+        }
         
         //uploading on cloudinary
         let imagesUrl = await Promise.all(
@@ -37,8 +46,9 @@ const addProduct = async (req,res) => {  //to add a product we use a middleware 
             category,
             price:Number(price),
             subCategory,
-            bestSeller:bestSeller === "true" ? true : false, //converting string into bolean
+            bestSeller:bestSeller === true || bestSeller === "true",
             sizes:sizes ? JSON.parse(sizes) : [] , //string to array,
+            stockQuantity:parsedStockQuantity,
             image:imagesUrl,
             date:Date.now()
         }
@@ -65,6 +75,60 @@ const listProduct = async (req,res) => {
         res.json({success:false,message:error.message})
 
       }
+}
+
+const searchProducts = async (req,res) => {
+    try {
+        const {filter,sort,page,limit,skip} = buildCatalogQuery(req.query)
+        const [products,total] = await Promise.all([
+            productModel.find(filter).sort(sort).skip(skip).limit(limit),
+            productModel.countDocuments(filter),
+        ])
+
+        return res.json({
+            success:true,
+            products,
+            pagination:{
+                page,
+                limit,
+                total,
+                totalPages:Math.ceil(total / limit),
+            },
+        })
+    } catch (error) {
+        if (error instanceof CatalogQueryError) {
+            return res.status(400).json({success:false,message:error.message})
+        }
+        console.error('Product search failed:', error.message)
+        return res.status(500).json({success:false,message:'Unable to search products'})
+    }
+}
+
+const updateStock = async (req,res) => {
+    try {
+        const {productId,stockQuantity} = req.body
+        if (typeof productId !== 'string' || !/^[\da-f]{24}$/i.test(productId)) {
+            return res.status(400).json({success:false,message:'A valid product ID is required'})
+        }
+
+        if (!Number.isSafeInteger(stockQuantity) || stockQuantity < 0) {
+            return res.status(400).json({success:false,message:'Stock quantity must be a non-negative whole number'})
+        }
+
+        const product = await productModel.findByIdAndUpdate(
+            productId,
+            {stockQuantity},
+            {new:true,runValidators:true}
+        )
+        if (!product) {
+            return res.status(404).json({success:false,message:'Product not found'})
+        }
+
+        return res.json({success:true,stockQuantity:product.stockQuantity,message:'Stock updated'})
+    } catch (error) {
+        console.error('Stock update failed:', error.message)
+        return res.status(500).json({success:false,message:'Unable to update stock'})
+    }
 }
 
 
@@ -99,4 +163,4 @@ const singleProduct = async (req,res) => {
 
 
 
-export {addProduct,listProduct,removeProduct,singleProduct}
+export {addProduct,listProduct,removeProduct,singleProduct,updateStock,searchProducts}
